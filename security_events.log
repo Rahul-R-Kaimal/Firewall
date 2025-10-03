@@ -1,0 +1,22 @@
+2025-10-02 14:19:49,153 - DDoS Attack Detected from 192.168.29.14 - 101 packets in 10s
+2025-10-02 14:19:49,153 - Temporarily blocked 192.168.29.14 for 300 seconds
+2025-10-02 14:20:04,182 - DDoS Attack Detected from 18.235.95.206 - 101 packets in 10s
+2025-10-02 14:20:04,182 - Temporarily blocked 18.235.95.206 for 300 seconds
+2025-10-02 14:20:16,232 - Port Scan Detected from 34.200.23.109 - 10 unique ports in 5s
+2025-10-02 14:20:16,232 - Temporarily blocked 34.200.23.109 for 600 seconds
+2025-10-02 16:15:48,575 - DDoS Attack Detected from 192.168.1.100 - 101 packets in 10s
+2025-10-02 16:15:48,576 - Temporarily blocked 192.168.1.100 for 300 seconds
+2025-10-02 16:15:48,578 - Port Scan Detected from 192.168.1.101 - 10 unique ports in 5s
+2025-10-02 16:15:48,578 - Temporarily blocked 192.168.1.101 for 600 seconds
+2025-10-02 16:21:04,262 - DDoS Attack Detected from 192.168.1.100 - 101 packets in 10s
+2025-10-02 16:21:04,263 - Temporarily blocked 192.168.1.100 for 300 seconds
+2025-10-02 16:21:04,264 - Port Scan Detected from 192.168.1.101 - 10 unique ports in 5s
+2025-10-02 16:21:04,264 - Temporarily blocked 192.168.1.101 for 600 seconds
+2025-10-02 16:22:01,743 - DDoS Attack Detected from 192.168.1.100 - 101 packets in 10s
+2025-10-02 16:22:01,743 - Temporarily blocked 192.168.1.100 for 300 seconds
+2025-10-02 16:22:01,745 - Port Scan Detected from 192.168.1.101 - 10 unique ports in 5s
+2025-10-02 16:22:01,745 - Temporarily blocked 192.168.1.101 for 600 seconds
+2025-10-02 16:22:12,043 - DDoS Attack Detected from 192.168.1.100 - 101 packets in 10s
+2025-10-02 16:22:12,043 - Temporarily blocked 192.168.1.100 for 300 seconds
+2025-10-02 16:22:12,044 - Port Scan Detected from 192.168.1.101 - 10 unique ports in 5s
+2025-10-02 16:22:12,044 - Temporarily blocked 192.168.1.101 for 600 seconds

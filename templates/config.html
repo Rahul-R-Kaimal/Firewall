@@ -1,0 +1,474 @@
+{% extends "base.html" %}
+
+{% block title %}Configuration - Firewall{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-cog"></i> Firewall Configuration</h1>
+    <div>
+        <button class="btn btn-success" onclick="saveConfig()">
+            <i class="fas fa-save"></i> Save Configuration
+        </button>
+        <button class="btn btn-secondary" onclick="resetConfig()">
+            <i class="fas fa-undo"></i> Reset
+        </button>
+    </div>
+</div>
+
+<!-- Configuration Tabs -->
+<ul class="nav nav-tabs" id="configTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="general-tab" data-bs-toggle="tab" data-bs-target="#general" type="button" role="tab">
+            <i class="fas fa-cogs"></i> General Settings
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="blocking-tab" data-bs-toggle="tab" data-bs-target="#blocking" type="button" role="tab">
+            <i class="fas fa-ban"></i> Blocking Rules
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="security-tab" data-bs-toggle="tab" data-bs-target="#security" type="button" role="tab">
+            <i class="fas fa-shield-alt"></i> Security Features
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link" id="logging-tab" data-bs-toggle="tab" data-bs-target="#logging" type="button" role="tab">
+            <i class="fas fa-file-alt"></i> Logging
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content" id="configTabsContent">
+    <!-- General Settings -->
+    <div class="tab-pane fade show active" id="general" role="tabpanel">
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-cogs"></i> General Firewall Settings</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="interface" class="form-label">Network Interface</label>
+                            <input type="text" class="form-control" id="interface" 
+                                   value="{{ config.firewall_settings.interface if config.firewall_settings else 'all' }}">
+                            <div class="form-text">Network interface to monitor (use 'all' for all interfaces)</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="logLevel" class="form-label">Log Level</label>
+                            <select class="form-select" id="logLevel">
+                                <option value="DEBUG" {% if config.firewall_settings and config.firewall_settings.log_level == 'DEBUG' %}selected{% endif %}>DEBUG</option>
+                                <option value="INFO" {% if config.firewall_settings and config.firewall_settings.log_level == 'INFO' %}selected{% endif %}>INFO</option>
+                                <option value="WARNING" {% if config.firewall_settings and config.firewall_settings.log_level == 'WARNING' %}selected{% endif %}>WARNING</option>
+                                <option value="ERROR" {% if config.firewall_settings and config.firewall_settings.log_level == 'ERROR' %}selected{% endif %}>ERROR</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="maxThreads" class="form-label">Maximum Threads</label>
+                            <input type="number" class="form-control" id="maxThreads" min="1" max="50" 
+                                   value="{{ config.firewall_settings.max_threads if config.firewall_settings else 10 }}">
+                            <div class="form-text">Number of worker threads for packet processing</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="enableGeoip" 
+                                       {% if config.firewall_settings and config.firewall_settings.enable_geoip %}checked{% endif %}>
+                                <label class="form-check-label" for="enableGeoip">
+                                    Enable GeoIP Blocking
+                                </label>
+                            </div>
+                            <div class="form-text">Block traffic from specific countries</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="enableDdosProtection" 
+                                       {% if config.firewall_settings and config.firewall_settings.enable_ddos_protection %}checked{% endif %}>
+                                <label class="form-check-label" for="enableDdosProtection">
+                                    Enable DDoS Protection
+                                </label>
+                            </div>
+                            <div class="form-text">Automatically detect and block DDoS attacks</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="enablePortScanDetection" 
+                                       {% if config.firewall_settings and config.firewall_settings.enable_port_scan_detection %}checked{% endif %}>
+                                <label class="form-check-label" for="enablePortScanDetection">
+                                    Enable Port Scan Detection
+                                </label>
+                            </div>
+                            <div class="form-text">Detect and block port scanning attempts</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Blocking Rules -->
+    <div class="tab-pane fade" id="blocking" role="tabpanel">
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-ban"></i> Blocked IP Addresses</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="blockedIps" class="form-label">IP Addresses (one per line)</label>
+                            <textarea class="form-control" id="blockedIps" rows="8" placeholder="192.168.1.100&#10;10.0.0.50">{{ config.blocked_ips | join('\n') if config.blocked_ips else '' }}</textarea>
+                        </div>
+                        <button class="btn btn-primary btn-sm" onclick="addCurrentIp('blocked')">
+                            <i class="fas fa-plus"></i> Add Current IP
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-check"></i> Allowed IP Networks</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="allowedIps" class="form-label">IP Networks (CIDR notation)</label>
+                            <textarea class="form-control" id="allowedIps" rows="8" placeholder="192.168.0.0/16&#10;10.0.0.0/8">{{ config.allowed_ips | join('\n') if config.allowed_ips else '' }}</textarea>
+                        </div>
+                        <button class="btn btn-success btn-sm" onclick="addCurrentIp('allowed')">
+                            <i class="fas fa-plus"></i> Add Current Network
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-door-closed"></i> Blocked Ports</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="blockedPorts" class="form-label">Port Numbers (comma-separated)</label>
+                            <input type="text" class="form-control" id="blockedPorts" 
+                                   value="{{ config.blocked_ports | join(', ') if config.blocked_ports else '' }}"
+                                   placeholder="9999, 1337, 31337">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Common Malicious Ports</label>
+                            <div class="btn-group-vertical d-grid gap-2">
+                                <button class="btn btn-outline-danger btn-sm" onclick="addPort(9999)">9999 - Backdoor</button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="addPort(1337)">1337 - Elite</button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="addPort(31337)">31337 - BackOrifice</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-globe"></i> Blocked Countries</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="blockedCountries" class="form-label">Country Codes (comma-separated)</label>
+                            <input type="text" class="form-control" id="blockedCountries" 
+                                   value="{{ config.blocked_countries | join(', ') if config.blocked_countries else '' }}"
+                                   placeholder="RU, CN, KP">
+                            <div class="form-text">Use ISO 3166-1 alpha-2 country codes</div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Common Threat Countries</label>
+                            <div class="btn-group-vertical d-grid gap-2">
+                                <button class="btn btn-outline-warning btn-sm" onclick="addCountry('RU')">RU - Russia</button>
+                                <button class="btn btn-outline-warning btn-sm" onclick="addCountry('CN')">CN - China</button>
+                                <button class="btn btn-outline-warning btn-sm" onclick="addCountry('KP')">KP - North Korea</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Security Features -->
+    <div class="tab-pane fade" id="security" role="tabpanel">
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-shield-alt"></i> DDoS Protection Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="ddosThreshold" class="form-label">Packet Threshold</label>
+                            <input type="number" class="form-control" id="ddosThreshold" min="10" max="1000" 
+                                   value="{{ config.ddos_settings.threshold if config.ddos_settings else 100 }}">
+                            <div class="form-text">Number of packets per time window to trigger DDoS detection</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="ddosTimeWindow" class="form-label">Time Window (seconds)</label>
+                            <input type="number" class="form-control" id="ddosTimeWindow" min="1" max="60" 
+                                   value="{{ config.ddos_settings.time_window if config.ddos_settings else 10 }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="ddosBlockDuration" class="form-label">Block Duration (seconds)</label>
+                            <input type="number" class="form-control" id="ddosBlockDuration" min="60" max="3600" 
+                                   value="{{ config.ddos_settings.block_duration if config.ddos_settings else 300 }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="fas fa-search"></i> Port Scan Detection Settings</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <label for="portScanThreshold" class="form-label">Port Threshold</label>
+                            <input type="number" class="form-control" id="portScanThreshold" min="5" max="100" 
+                                   value="{{ config.port_scan_settings.threshold if config.port_scan_settings else 10 }}">
+                            <div class="form-text">Number of unique ports accessed to trigger detection</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="portScanTimeWindow" class="form-label">Time Window (seconds)</label>
+                            <input type="number" class="form-control" id="portScanTimeWindow" min="1" max="30" 
+                                   value="{{ config.port_scan_settings.time_window if config.port_scan_settings else 5 }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="portScanBlockDuration" class="form-label">Block Duration (seconds)</label>
+                            <input type="number" class="form-control" id="portScanBlockDuration" min="60" max="3600" 
+                                   value="{{ config.port_scan_settings.block_duration if config.port_scan_settings else 600 }}">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Logging -->
+    <div class="tab-pane fade" id="logging" role="tabpanel">
+        <div class="card mt-3">
+            <div class="card-header">
+                <h5><i class="fas fa-file-alt"></i> Logging Configuration</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="blockedLog" class="form-label">Blocked Packets Log File</label>
+                            <input type="text" class="form-control" id="blockedLog" 
+                                   value="{{ config.logging.blocked_log if config.logging else 'blocked_packets.log' }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="allowedLog" class="form-label">Allowed Packets Log File</label>
+                            <input type="text" class="form-control" id="allowedLog" 
+                                   value="{{ config.logging.allowed_log if config.logging else 'allowed_packets.log' }}">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="securityLog" class="form-label">Security Events Log File</label>
+                            <input type="text" class="form-control" id="securityLog" 
+                                   value="{{ config.logging.security_log if config.logging else 'security_events.log' }}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="maxLogSize" class="form-label">Maximum Log File Size</label>
+                            <input type="text" class="form-control" id="maxLogSize" 
+                                   value="{{ config.logging.max_log_size if config.logging else '100MB' }}"
+                                   placeholder="100MB">
+                        </div>
+                        
+                        <div class="mb-3">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="logRotation" 
+                                       {% if config.logging and config.logging.log_rotation %}checked{% endif %}>
+                                <label class="form-check-label" for="logRotation">
+                                    Enable Log Rotation
+                                </label>
+                            </div>
+                            <div class="form-text">Automatically rotate logs when they reach maximum size</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <button class="btn btn-info" onclick="viewLogFiles()">
+                                <i class="fas fa-folder-open"></i> View Log Directory
+                            </button>
+                            <button class="btn btn-warning" onclick="clearLogs()">
+                                <i class="fas fa-trash"></i> Clear All Logs
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Messages -->
+<div id="statusMessages" class="mt-3"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let originalConfig = {{ config | tojson }};
+
+function saveConfig() {
+    const config = {
+        firewall_settings: {
+            interface: document.getElementById('interface').value,
+            log_level: document.getElementById('logLevel').value,
+            max_threads: parseInt(document.getElementById('maxThreads').value),
+            enable_geoip: document.getElementById('enableGeoip').checked,
+            enable_ddos_protection: document.getElementById('enableDdosProtection').checked,
+            enable_port_scan_detection: document.getElementById('enablePortScanDetection').checked
+        },
+        blocked_ips: document.getElementById('blockedIps').value.split('\n').filter(ip => ip.trim()),
+        blocked_ports: document.getElementById('blockedPorts').value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p)),
+        blocked_countries: document.getElementById('blockedCountries').value.split(',').map(c => c.trim()).filter(c => c),
+        allowed_ips: document.getElementById('allowedIps').value.split('\n').filter(ip => ip.trim()),
+        ddos_settings: {
+            threshold: parseInt(document.getElementById('ddosThreshold').value),
+            time_window: parseInt(document.getElementById('ddosTimeWindow').value),
+            block_duration: parseInt(document.getElementById('ddosBlockDuration').value)
+        },
+        port_scan_settings: {
+            threshold: parseInt(document.getElementById('portScanThreshold').value),
+            time_window: parseInt(document.getElementById('portScanTimeWindow').value),
+            block_duration: parseInt(document.getElementById('portScanBlockDuration').value)
+        },
+        logging: {
+            blocked_log: document.getElementById('blockedLog').value,
+            allowed_log: document.getElementById('allowedLog').value,
+            security_log: document.getElementById('securityLog').value,
+            max_log_size: document.getElementById('maxLogSize').value,
+            log_rotation: document.getElementById('logRotation').checked
+        }
+    };
+    
+    fetch('/config/save', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(config)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showMessage('Configuration saved successfully!', 'success');
+            originalConfig = config;
+        } else {
+            showMessage('Error saving configuration: ' + data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        showMessage('Error saving configuration: ' + error, 'danger');
+    });
+}
+
+function resetConfig() {
+    if (confirm('Are you sure you want to reset all configuration changes?')) {
+        location.reload();
+    }
+}
+
+function addPort(port) {
+    const portsInput = document.getElementById('blockedPorts');
+    const currentPorts = portsInput.value.split(',').map(p => parseInt(p.trim())).filter(p => !isNaN(p));
+    if (!currentPorts.includes(port)) {
+        portsInput.value = currentPorts.concat([port]).join(', ');
+    }
+}
+
+function addCountry(country) {
+    const countriesInput = document.getElementById('blockedCountries');
+    const currentCountries = countriesInput.value.split(',').map(c => c.trim()).filter(c => c);
+    if (!currentCountries.includes(country)) {
+        countriesInput.value = currentCountries.concat([country]).join(', ');
+    }
+}
+
+function addCurrentIp(type) {
+    // This would typically get the user's current IP
+    const ip = prompt('Enter IP address to add:');
+    if (ip) {
+        const inputId = type === 'blocked' ? 'blockedIps' : 'allowedIps';
+        const input = document.getElementById(inputId);
+        const currentValue = input.value;
+        input.value = currentValue ? currentValue + '\n' + ip : ip;
+    }
+}
+
+function viewLogFiles() {
+    window.open('/logs', '_blank');
+}
+
+function clearLogs() {
+    if (confirm('Are you sure you want to clear all log files? This action cannot be undone.')) {
+        // This would typically make an API call to clear logs
+        showMessage('Log clearing functionality would be implemented here.', 'info');
+    }
+}
+
+function showMessage(message, type) {
+    const messagesDiv = document.getElementById('statusMessages');
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    messagesDiv.appendChild(alertDiv);
+    
+    // Auto-remove after 5 seconds
+    setTimeout(() => {
+        if (alertDiv.parentNode) {
+            alertDiv.parentNode.removeChild(alertDiv);
+        }
+    }, 5000);
+}
+
+// Warn about unsaved changes
+window.addEventListener('beforeunload', function(e) {
+    // Check if configuration has changed
+    // This is a simplified check - in a real implementation, you'd do a deep comparison
+    const currentInputs = document.querySelectorAll('input, select, textarea');
+    let hasChanges = false;
+    
+    // Simple check for changes (you might want to implement a more sophisticated comparison)
+    currentInputs.forEach(input => {
+        if (input.type === 'checkbox' || input.type === 'radio') {
+            if (input.checked !== input.defaultChecked) {
+                hasChanges = true;
+            }
+        } else {
+            if (input.value !== input.defaultValue) {
+                hasChanges = true;
+            }
+        }
+    });
+    
+    if (hasChanges) {
+        e.preventDefault();
+        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,74 @@
+{
+  "tests_run": 11,
+  "tests_passed": 11,
+  "tests_failed": 0,
+  "start_time": "2025-10-02 16:22:01.740857",
+  "test_results": [
+    {
+      "test": "Protocol Handling (TCP)",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.741671",
+      "details": "TCP packet processed"
+    },
+    {
+      "test": "Protocol Handling (UDP)",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.741895",
+      "details": "UDP packet processed"
+    },
+    {
+      "test": "Protocol Handling (ICMP)",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.742218",
+      "details": "ICMP packet processed"
+    },
+    {
+      "test": "IP 192.168.1.105 Blocking",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.742448",
+      "details": "IP 192.168.1.105 properly blocked"
+    },
+    {
+      "test": "IP 10.0.0.100 Blocking",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.742585",
+      "details": "IP 10.0.0.100 properly blocked"
+    },
+    {
+      "test": "Stateful Inspection (Invalid ACK)",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.742795",
+      "details": "ACK packet without SYN properly blocked"
+    },
+    {
+      "test": "Stateful Inspection (Valid Handshake)",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.742933",
+      "details": "SYN packet properly allowed"
+    },
+    {
+      "test": "DDoS Protection Trigger",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.743942",
+      "details": "DDoS detected after 101 packets"
+    },
+    {
+      "test": "DDoS IP Blocking",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.743981",
+      "details": "IP properly blocked after DDoS detection"
+    },
+    {
+      "test": "Port Scan Detection Trigger",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.745368",
+      "details": "Port scan detected after scanning 10 ports"
+    },
+    {
+      "test": "Port Scan IP Blocking",
+      "status": "PASS",
+      "timestamp": "2025-10-02T16:22:01.745420",
+      "details": "IP properly blocked after port scan detection"
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+    "firewall_settings": {
+        "interface": "all",
+        "log_level": "INFO",
+        "max_threads": 10,
+        "enable_geoip": true,
+        "enable_ddos_protection": true,
+        "enable_port_scan_detection": true
+    },
+    "blocked_ips": [
+        "192.168.1.105",
+        "10.0.0.100"
+    ],
+    "blocked_ports": [
+        9999,
+        1337,
+        31337
+    ],
+    "blocked_countries": [
+        "RU",
+        "CN",
+        "KP"
+    ],
+    "allowed_ips": [
+        "192.168.1.0/24",
+        "10.0.0.0/8",
+        "172.16.0.0/12"
+    ],
+    "ddos_settings": {
+        "threshold": 100,
+        "time_window": 10,
+        "block_duration": 300
+    },
+    "port_scan_settings": {
+        "threshold": 10,
+        "time_window": 5,
+        "block_duration": 600
+    },
+    "logging": {
+        "blocked_log": "blocked_packets.log",
+        "allowed_log": "allowed_packets.log",
+        "security_log": "security_events.log",
+        "max_log_size": "100MB",
+        "log_rotation": true
+    }
+}

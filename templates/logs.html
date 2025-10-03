@@ -1,0 +1,252 @@
+{% extends "base.html" %}
+
+{% block title %}Logs - Firewall{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-file-alt"></i> Firewall Logs</h1>
+    <div>
+        <button class="btn btn-primary" onclick="refreshLogs()">
+            <i class="fas fa-sync-alt"></i> Refresh
+        </button>
+    </div>
+</div>
+
+<!-- Log Type Selector -->
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4">
+                        <label for="logType" class="form-label">Log Type:</label>
+                        <select class="form-select" id="logType" onchange="changeLogType()">
+                            <option value="blocked" {% if log_type == 'blocked' %}selected{% endif %}>Blocked Packets</option>
+                            <option value="allowed" {% if log_type == 'allowed' %}selected{% endif %}>Allowed Packets</option>
+                            <option value="security" {% if log_type == 'security' %}selected{% endif %}>Security Events</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="logLimit" class="form-label">Number of Entries:</label>
+                        <select class="form-select" id="logLimit" onchange="changeLogLimit()">
+                            <option value="50" {% if limit == 50 %}selected{% endif %}>50</option>
+                            <option value="100" {% if limit == 100 %}selected{% endif %}>100</option>
+                            <option value="200" {% if limit == 200 %}selected{% endif %}>200</option>
+                            <option value="500" {% if limit == 500 %}selected{% endif %}>500</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="searchFilter" class="form-label">Search Filter:</label>
+                        <input type="text" class="form-control" id="searchFilter" placeholder="Filter logs..." onkeyup="filterLogs()">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Log Statistics -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-ban fa-2x text-danger mb-2"></i>
+                <h4 class="text-danger">{{ log_entries|length if log_type == 'blocked' else 'N/A' }}</h4>
+                <p class="mb-0">Blocked Entries</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+                <h4 class="text-success">{{ log_entries|length if log_type == 'allowed' else 'N/A' }}</h4>
+                <p class="mb-0">Allowed Entries</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body">
+                <i class="fas fa-exclamation-triangle fa-2x text-warning mb-2"></i>
+                <h4 class="text-warning">{{ log_entries|length if log_type == 'security' else 'N/A' }}</h4>
+                <p class="mb-0">Security Events</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Log Entries -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5>
+                    <i class="fas fa-list"></i> 
+                    {% if log_type == 'blocked' %}Blocked Packets
+                    {% elif log_type == 'allowed' %}Allowed Packets
+                    {% else %}Security Events
+                    {% endif %}
+                </h5>
+                <div class="text-muted">
+                    Showing {{ log_entries|length }} entries
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div id="log-container" style="max-height: 600px; overflow-y: auto;">
+                    {% if log_entries %}
+                        {% for entry in log_entries %}
+                        <div class="log-entry 
+                            {% if log_type == 'blocked' %}log-blocked
+                            {% elif log_type == 'allowed' %}log-allowed
+                            {% else %}log-security
+                            {% endif %}" data-entry="{{ entry.strip() }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="flex-grow-1">
+                                    <code>{{ entry.strip() }}</code>
+                                </div>
+                                <div class="ms-2">
+                                    {% if log_type == 'blocked' %}
+                                        <span class="badge bg-danger">BLOCKED</span>
+                                    {% elif log_type == 'allowed' %}
+                                        <span class="badge bg-success">ALLOWED</span>
+                                    {% else %}
+                                        <span class="badge bg-warning">SECURITY</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <div class="text-center p-5">
+                            <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No log entries found</h5>
+                            <p class="text-muted">
+                                {% if log_type == 'blocked' %}
+                                    No blocked packets have been logged yet.
+                                {% elif log_type == 'allowed' %}
+                                    No allowed packets have been logged yet.
+                                {% else %}
+                                    No security events have been logged yet.
+                                {% endif %}
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Export Options -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-body">
+                <h6><i class="fas fa-download"></i> Export Options</h6>
+                <div class="btn-group" role="group">
+                    <button type="button" class="btn btn-outline-primary" onclick="exportLogs('txt')">
+                        <i class="fas fa-file-alt"></i> Export as TXT
+                    </button>
+                    <button type="button" class="btn btn-outline-success" onclick="exportLogs('csv')">
+                        <i class="fas fa-file-csv"></i> Export as CSV
+                    </button>
+                    <button type="button" class="btn btn-outline-info" onclick="exportLogs('json')">
+                        <i class="fas fa-file-code"></i> Export as JSON
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function changeLogType() {
+    const logType = document.getElementById('logType').value;
+    const limit = document.getElementById('logLimit').value;
+    window.location.href = `/logs?type=${logType}&limit=${limit}`;
+}
+
+function changeLogLimit() {
+    const logType = document.getElementById('logType').value;
+    const limit = document.getElementById('logLimit').value;
+    window.location.href = `/logs?type=${logType}&limit=${limit}`;
+}
+
+function refreshLogs() {
+    window.location.reload();
+}
+
+function filterLogs() {
+    const filter = document.getElementById('searchFilter').value.toLowerCase();
+    const logEntries = document.querySelectorAll('.log-entry');
+    
+    logEntries.forEach(entry => {
+        const text = entry.getAttribute('data-entry').toLowerCase();
+        if (text.includes(filter)) {
+            entry.style.display = 'block';
+        } else {
+            entry.style.display = 'none';
+        }
+    });
+}
+
+function exportLogs(format) {
+    const logType = document.getElementById('logType').value;
+    const logEntries = document.querySelectorAll('.log-entry:not([style*="display: none"])');
+    
+    let content = '';
+    let filename = `firewall_logs_${logType}_${new Date().toISOString().split('T')[0]}`;
+    
+    if (format === 'txt') {
+        logEntries.forEach(entry => {
+            content += entry.getAttribute('data-entry') + '\n';
+        });
+        filename += '.txt';
+    } else if (format === 'csv') {
+        content = 'Timestamp,Event,Details\n';
+        logEntries.forEach(entry => {
+            const text = entry.getAttribute('data-entry');
+            const parts = text.split(' - ');
+            const timestamp = parts[0] || '';
+            const event = parts[1] || text;
+            content += `"${timestamp}","${logType}","${event}"\n`;
+        });
+        filename += '.csv';
+    } else if (format === 'json') {
+        const logs = [];
+        logEntries.forEach(entry => {
+            const text = entry.getAttribute('data-entry');
+            const parts = text.split(' - ');
+            logs.push({
+                timestamp: parts[0] || '',
+                type: logType,
+                message: parts[1] || text
+            });
+        });
+        content = JSON.stringify(logs, null, 2);
+        filename += '.json';
+    }
+    
+    // Create download link
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.URL.revokeObjectURL(url);
+}
+
+// Auto-refresh logs every 30 seconds
+setInterval(function() {
+    if (document.getElementById('searchFilter').value === '') {
+        refreshLogs();
+    }
+}, 30000);
+</script>
+{% endblock %}

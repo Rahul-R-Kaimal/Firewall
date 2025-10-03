@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Firewall{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="fas fa-tachometer-alt"></i> Firewall Dashboard</h1>
+    <div class="text-muted">
+        <i class="fas fa-clock"></i> Last updated: <span id="last-updated">{{ current_time }}</span>
+        <span class="ms-3">
+            <span class="badge bg-success" id="realtime-indicator">
+                <i class="fas fa-circle" style="animation: blink 1s infinite;"></i> Live (1s)
+            </span>
+        </span>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card">
+            <div class="card-body text-center">
+                <i class="fas fa-network-wired fa-2x mb-2"></i>
+                <h3 id="total-packets">{{ stats.total_packets }}</h3>
+                <p class="mb-0">Total Packets</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card success">
+            <div class="card-body text-center">
+                <i class="fas fa-check-circle fa-2x mb-2"></i>
+                <h3 id="allowed-packets">{{ stats.allowed_packets }}</h3>
+                <p class="mb-0">Allowed Packets</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card danger">
+            <div class="card-body text-center">
+                <i class="fas fa-ban fa-2x mb-2"></i>
+                <h3 id="blocked-packets">{{ stats.blocked_packets }}</h3>
+                <p class="mb-0">Blocked Packets</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 mb-3">
+        <div class="card stat-card warning">
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                <h3 id="threats-detected">{{ stats.ddos_attacks + stats.port_scans }}</h3>
+                <p class="mb-0">Threats Detected</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Information -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-server"></i> System Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-6">
+                        <p><strong>CPU Usage:</strong></p>
+                        <div class="progress mb-3">
+                            <div class="progress-bar" role="progressbar" style="width: {{ system_info.cpu_usage }}%" 
+                                 id="cpu-progress">{{ "%.1f"|format(system_info.cpu_usage) }}%</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <p><strong>Memory Usage:</strong></p>
+                        <div class="progress mb-3">
+                            <div class="progress-bar bg-info" role="progressbar" style="width: {{ system_info.memory_usage }}%" 
+                                 id="memory-progress">{{ "%.1f"|format(system_info.memory_usage) }}%</div>
+                        </div>
+                    </div>
+                </div>
+                <p><strong>Disk Usage:</strong> {{ "%.1f"|format(system_info.disk_usage) }}%</p>
+                <p><strong>Uptime:</strong> {{ system_info.uptime }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-shield-alt"></i> Firewall Status</h5>
+            </div>
+            <div class="card-body">
+                <div id="firewall-status">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                        <span>Checking firewall status...</span>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <p><strong>DDoS Attacks:</strong> <span class="badge bg-danger">{{ stats.ddos_attacks }}</span></p>
+                    <p><strong>Port Scans:</strong> <span class="badge bg-warning">{{ stats.port_scans }}</span></p>
+                    <p><strong>Active Connections:</strong> <span class="badge bg-info">{{ stats.active_connections }}</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-line"></i> Traffic Overview</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="trafficChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5><i class="fas fa-chart-pie"></i> Packet Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="packetChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5><i class="fas fa-history"></i> Recent Activity</h5>
+                <div>
+                    <button class="btn btn-sm btn-outline-primary" onclick="refreshLogs()">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <div id="recent-logs">
+                    <div class="text-center">
+                        <div class="spinner-border" role="status"></div>
+                        <p>Loading recent activity...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Initialize charts
+const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+const packetCtx = document.getElementById('packetChart').getContext('2d');
+
+let trafficChart = new Chart(trafficCtx, {
+    type: 'line',
+    data: {
+        labels: [],
+        datasets: [{
+            label: 'Total Packets',
+            data: [],
+            borderColor: 'rgb(75, 192, 192)',
+            backgroundColor: 'rgba(75, 192, 192, 0.2)',
+            tension: 0.1
+        }, {
+            label: 'Blocked Packets',
+            data: [],
+            borderColor: 'rgb(255, 99, 132)',
+            backgroundColor: 'rgba(255, 99, 132, 0.2)',
+            tension: 0.1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+
+let packetChart = new Chart(packetCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Allowed', 'Blocked'],
+        datasets: [{
+            data: [{{ stats.allowed_packets }}, {{ stats.blocked_packets }}],
+            backgroundColor: ['#28a745', '#dc3545'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Performance optimization variables
+let isUpdating = false;
+let lastUpdateTime = 0;
+let updateCounter = 0;
+
+// Update statistics with performance optimizations
+function updateStats() {
+    // Prevent overlapping requests
+    if (isUpdating) return;
+    
+    const now = Date.now();
+    // Throttle updates to prevent browser overload
+    if (now - lastUpdateTime < 500) return; // Minimum 500ms between updates
+    
+    isUpdating = true;
+    lastUpdateTime = now;
+    
+    fetch('/api/stats')
+        .then(response => response.json())
+        .then(data => {
+            // Update statistics counters
+            document.getElementById('total-packets').textContent = data.total_packets;
+            document.getElementById('allowed-packets').textContent = data.allowed_packets;
+            document.getElementById('blocked-packets').textContent = data.blocked_packets;
+            document.getElementById('threats-detected').textContent = data.ddos_attacks + data.port_scans;
+            
+            // Update progress bars
+            const cpuProgress = document.getElementById('cpu-progress');
+            cpuProgress.style.width = data.cpu_usage + '%';
+            cpuProgress.textContent = data.cpu_usage.toFixed(1) + '%';
+            
+            const memoryProgress = document.getElementById('memory-progress');
+            memoryProgress.style.width = data.memory_usage + '%';
+            memoryProgress.textContent = data.memory_usage.toFixed(1) + '%';
+            
+            // Update last updated time
+            document.getElementById('last-updated').textContent = new Date().toLocaleString();
+            
+            // Update packet chart every update since we're now at 1-second intervals
+            packetChart.data.datasets[0].data = [data.allowed_packets, data.blocked_packets];
+            packetChart.update('none'); // Use 'none' animation for better performance
+        })
+        .catch(error => console.error('Error updating stats:', error))
+        .finally(() => {
+            isUpdating = false;
+        });
+}
+
+// Check firewall status
+function checkFirewallStatus() {
+    fetch('/api/firewall/status')
+        .then(response => response.json())
+        .then(data => {
+            const statusDiv = document.getElementById('firewall-status');
+            if (data.running) {
+                statusDiv.innerHTML = `
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="badge bg-success me-2">●</div>
+                        <span><strong>Status:</strong> Running (PID: ${data.pid})</span>
+                    </div>
+                `;
+            } else {
+                statusDiv.innerHTML = `
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="badge bg-danger me-2">●</div>
+                        <span><strong>Status:</strong> Stopped</span>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error checking firewall status:', error);
+            document.getElementById('firewall-status').innerHTML = `
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle"></i> Unable to check firewall status
+                </div>
+            `;
+        });
+}
+
+// Load traffic history
+function loadTrafficHistory() {
+    fetch('/api/stats/history?hours=1')
+        .then(response => response.json())
+        .then(data => {
+            const labels = data.map(item => new Date(item.timestamp).toLocaleTimeString());
+            const totalPackets = data.map(item => item.total_packets);
+            const blockedPackets = data.map(item => item.blocked_packets);
+            
+            trafficChart.data.labels = labels.reverse();
+            trafficChart.data.datasets[0].data = totalPackets.reverse();
+            trafficChart.data.datasets[1].data = blockedPackets.reverse();
+            trafficChart.update();
+        })
+        .catch(error => console.error('Error loading traffic history:', error));
+}
+
+// Refresh logs
+function refreshLogs() {
+    const logsDiv = document.getElementById('recent-logs');
+    logsDiv.innerHTML = '<div class="text-center"><div class="spinner-border" role="status"></div><p>Loading...</p></div>';
+    
+    // Load recent blocked packets
+    fetch('/logs?type=blocked&limit=10')
+        .then(response => response.text())
+        .then(html => {
+            // This is a simplified version - in a real implementation, you'd parse the logs properly
+            logsDiv.innerHTML = '<p class="text-muted">Recent logs loaded. <a href="/logs">View all logs</a></p>';
+        })
+        .catch(error => {
+            console.error('Error loading logs:', error);
+            logsDiv.innerHTML = '<div class="alert alert-warning">Error loading recent logs</div>';
+        });
+}
+
+// Initialize dashboard
+document.addEventListener('DOMContentLoaded', function() {
+    checkFirewallStatus();
+    loadTrafficHistory();
+    refreshLogs();
+    
+    // Update stats every 1 second (1000ms)
+    setInterval(updateStats, 1000);
+    // Check firewall status every 5 seconds
+    setInterval(checkFirewallStatus, 5000);
+    // Update traffic history every 10 seconds
+    setInterval(loadTrafficHistory, 10000);
+});
+</script>
+{% endblock %}
